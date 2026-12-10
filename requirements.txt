@@ -1,7 +1,7 @@
 numpy
 opencv-python
 huggingface_hub
-rerun-sdk==0.31.*
+rerun-sdk==0.46.*
 rfdetr>=1.6
 onnxruntime-gpu[cuda,cudnn]==1.26.* ; platform_system != "Darwin"
 onnxruntime==1.26.* ; platform_system == "Darwin"
