@@ -37,7 +37,8 @@ class RerunVisualizer:
         for name, ms in timings.items():
             rr.log(f"timing/{name}", rr.Scalars(float(ms)))
         for stale in range(len(persons), self._n_logged):
-            rr.log(f"world/person_{stale}", rr.Clear(recursive=True))
+            for part in ("joints", "skeleton", "mesh"):
+                rr.log(f"world/person_{stale}/{part}", rr.Clear())
         self._n_logged = len(persons)
 
         for i, p in enumerate(persons):
