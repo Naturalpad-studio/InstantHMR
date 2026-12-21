@@ -156,6 +156,33 @@ minutes for a fit graph (one person per call, one engine per graph). Later runs 
 second. With CUDA, the fit graphs are replayed as a single CUDA graph, so they need no extra
 installation to be fast.
 
+## Core ML
+
+`tools/export_coreml.py` converts the released ONNX graphs to fp16 Core ML programs (`.mlpackage`)
+in `models/coreml/`. Each program takes one person per call, with the crops as image inputs.
+
+```bash
+pip install coremltools onnx2torch torch
+python tools/export_coreml.py --model medium --fit 1
+python tools/export_coreml.py --body
+python tools/export_coreml.py --model medium --fit 1 --check photo.jpg --box 290 40 520 400
+swiftc -O tools/bench_coreml.swift -o bench_coreml
+./bench_coreml models/coreml/instanthmr-medium-fit1.mlpackage
+```
+
+Latency per person for the program alone on an iPhone Duo (iPhone19,4, iOS 27.2) and a MacBook Pro
+M3 Max (macOS 27.3):
+
+| Graph | iPhone Duo, Neural Engine (ms) | iPhone Duo, GPU (ms) | M3 Max, Neural Engine (ms) | M3 Max, GPU (ms) |
+|---|---|---|---|---|
+| `nano`, `--fit 0 / 1 / 2` | 1.34 / 1.59 / 3.28 | 2.29 / 3.93 / 5.93 | 2.27 / 2.53 / 3.68 | 5.11 / 10.63 / 11.11 |
+| `medium`, `--fit 0 / 1 / 2` | 1.84 / 2.07 / 4.10 | 4.14 / 4.34 / 8.62 | 2.43 / 2.39 / 5.41 | 5.74 / 8.69 / 9.27 |
+| `mhr-body` | 2.96 | 2.60 | 7.09 | 2.38 |
+
+The fit graphs agree with onnxruntime within about 2 mm mean on 3D keypoints on the GPU and the
+Neural Engine. The converter rewrites the fit graphs' attention head split and leaves GELU unfused,
+because both go wrong on the Neural Engine otherwise. Pass `--fp32` for the CPU.
+
 ## Training and evaluation
 
 - [`training/`](training/README.md): train the released models, or your own, from the SAM 3D Body
